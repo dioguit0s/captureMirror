@@ -8,7 +8,7 @@ import {
   supportedResolutions,
 } from './capture.js';
 import { createAudioOutput } from './audio.js';
-import { createInfoPanel, createOverlay } from './overlay.js';
+import { createFpsMeter, createOverlay } from './overlay.js';
 import { closeOpenMenu, createChecklist, createSelect } from './select.js';
 import { createClipAudio } from './clipaudio.js';
 import { createReplayBuffer } from './replay.js';
@@ -53,11 +53,12 @@ const clipButtons = { 30: $('#clip-30'), 60: $('#clip-60'), 300: $('#clip-300') 
 const collectionButton = $('#collection');
 const shareButton = $('#share');
 const latencyButton = $('#latency');
+const fpsButton = $('#fps-toggle');
 
 const api = window.captureMirror;
 const output = createAudioOutput(api);
 const overlay = createOverlay($('#overlay'));
-const infoPanel = createInfoPanel($('#info'), video);
+const fpsMeter = createFpsMeter($('#fps'), video);
 const clipAudio = createClipAudio(api);
 const share = createBrowserShare({
   api,
@@ -132,6 +133,8 @@ let muted = false;
 // Modo raw: o som da placa pula os efeitos do Windows (Dolby e afins).
 let lowLatency = true;
 let audioInfo = null;
+// Medidor de FPS no canto da tela (F1 ou o botão do overlay).
+let showFps = false;
 // Microfone que entra só nos clipes. null = nenhum.
 let desiredMic = null;
 // Apps cujo som fica fora dos clipes: [{ id: 'spotify.exe', name: 'Spotify' }].
@@ -300,6 +303,13 @@ function render() {
   latencyButton.setAttribute('aria-pressed', String(lowLatency));
   latencyButton.setAttribute('aria-label', latencyLabel);
   latencyButton.title = latencyLabel;
+
+  // O medidor só aparece com a imagem no ar, mas a escolha fica salva.
+  fpsMeter.setOn(showFps && !inSetup);
+  const fpsLabel = showFps ? 'Esconder o medidor de FPS (F1)' : 'Mostrar o medidor de FPS (F1)';
+  fpsButton.setAttribute('aria-pressed', String(showFps));
+  fpsButton.setAttribute('aria-label', fpsLabel);
+  fpsButton.title = fpsLabel;
   renderClipControls();
 }
 
@@ -563,6 +573,12 @@ function chooseResolution(value) {
   sync();
 }
 
+function toggleFps() {
+  showFps = !showFps;
+  api.saveSettings({ showFps });
+  render();
+}
+
 function toggleMute() {
   muted = !muted;
   output.setMuted(muted);
@@ -600,6 +616,7 @@ clipButtons[30].addEventListener('click', () => saveClip(30));
 clipButtons[60].addEventListener('click', () => saveClip(60));
 clipButtons[300].addEventListener('click', () => saveClip(300));
 collectionButton.addEventListener('click', () => api.openCollection());
+fpsButton.addEventListener('click', toggleFps);
 shareButton.addEventListener('click', () => api.openShare());
 api.onClipRequest((seconds) => saveClip(seconds));
 volumeSlider.addEventListener('input', () => {
@@ -621,7 +638,7 @@ document.addEventListener('keydown', (event) => {
     return;
   } else if (event.key === 'F1') {
     event.preventDefault();
-    infoPanel.toggle();
+    toggleFps();
   } else if (event.key.toLowerCase() === 'm') {
     event.preventDefault();
     toggleMute();
@@ -648,6 +665,7 @@ renderAudioApps();
 desiredResolution = findResolution(saved.resolution).id;
 shortcuts = await api.clipShortcuts();
 lowLatency = saved.lowLatency !== false;
+showFps = saved.showFps === true;
 output.setLowLatency(lowLatency);
 volumeSlider.value = Math.round(saved.volume * 100);
 output.setVolume(saved.volume);

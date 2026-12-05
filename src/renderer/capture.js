@@ -41,8 +41,9 @@ export function findDevice(devices, saved) {
   return devices.find(({ deviceId }) => deviceId === saved.id) ?? devices.find(({ label }) => sameName(label));
 }
 
-// Modos oferecidos no overlay. O padrão é 720p: na placa testada (MS2109), 1080p
-// declara 60 FPS, mas só 30 chegam à tela. Placas melhores aguentam 1080p60.
+// Modos oferecidos no overlay. O padrão é 720p: na placa testada (MS2109), todo
+// modo acima de 720p declara 60 FPS, mas metade dos quadros vem vazia (medido
+// com o ffmpeg, sem o Chromium). Placas melhores aguentam 1080p60.
 export const RESOLUTIONS = [
   { id: '2160p', label: '2160p (4K)', width: 3840, height: 2160 },
   { id: '1440p', label: '1440p', width: 2560, height: 1440 },

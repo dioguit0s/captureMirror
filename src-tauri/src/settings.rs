@@ -8,7 +8,7 @@ use std::sync::Mutex;
 use tauri::{AppHandle, Manager};
 
 // O renderer só pode gravar estas chaves. "window" é gravada pelo próprio Rust.
-const SAVABLE_KEYS: &[&str] = &["video", "audio", "volume", "clipMic", "clipExclude", "resolution", "lowLatency"];
+const SAVABLE_KEYS: &[&str] = &["video", "audio", "volume", "clipMic", "clipExclude", "resolution", "lowLatency", "showFps"];
 
 fn defaults() -> Map<String, Value> {
     match json!({
@@ -20,6 +20,7 @@ fn defaults() -> Map<String, Value> {
         "clipExclude": [],
         "resolution": "720p",
         "lowLatency": true,
+        "showFps": false,
         "window": null,
     }) {
         Value::Object(map) => map,

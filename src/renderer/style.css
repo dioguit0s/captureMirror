@@ -692,6 +692,30 @@ input:focus-visible {
   opacity: 1;
 }
 
+/* Medidor de FPS: o número da tela em destaque, a placa e a resolução abaixo. */
+.cm-fps {
+  font-size: var(--cm-text-lg);
+  line-height: 28px;
+  font-weight: 600;
+  transition: color var(--cm-fade);
+}
+
+.cm-fps-unit {
+  font-size: var(--cm-text-sm);
+  font-weight: 400;
+  color: var(--cm-color-text-secondary);
+}
+
+#fps-source,
+#fps-resolution {
+  color: var(--cm-color-text-secondary);
+}
+
+/* A tela mostra bem menos quadros do que chegaram da placa. */
+.cm-info.is-low .cm-fps {
+  color: var(--cm-color-rec);
+}
+
 /* Sem sinal e erros */
 .cm-status {
   width: 100%;

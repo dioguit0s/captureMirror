@@ -178,7 +178,7 @@ Só dá para confirmar estes pontos com a placa e o Discord reais, e esse teste 
 | 1280x720 a 60 | DirectShow | 60 | 57 a 58 (no app, em 3 aberturas de 15 s, 60 entregues e 0 descartados) |
 
 - **O `getSettings()` não é confiável nesta placa:** ele informa 60 FPS mesmo com 30 na tela. O valor real é o do F1.
-- **Causa do limite em 1080p:** a fonte conta 60 FPS, mas só metade é entregue, sem contar como descarte. Não foi determinado se é a placa ou o Chromium, nem qual modo a fonte HDMI estava enviando.
+- **Causa do limite em 1080p: é a placa.** Medido com o `ffmpeg` direto no DirectShow, sem o Chromium (MJPEG, 8 s por modo, 05/12/2026): em 1920x1080 a 60 a placa manda 60 pacotes por segundo, mas um a cada dois é um JPEG vazio de 4 bytes. Só 30 imagens reais por segundo, todas diferentes entre si (~300 KB cada). O Chromium descarta os vazios ao decodificar, por isso o medidor mostra placa 60 e entregues 30. O mesmo vale para todos os modos acima de 1280x720: 1360x768, 1280x960, 1280x1024 e 1600x1200 dão 30 reais e 30 vazios. Só 1280x720 (e abaixo) dá 60 imagens reais. Não é banda do USB: 1360x768 a 30 tem quadros de ~166 KB, quase o tamanho dos de 720p a 60 (~153 KB). **1080p60 é impossível nesta placa**; o app continua pedindo 60 em 1080p para placas que aguentam (como as de chip MS2130, em USB 3).
 - **Áudio:** a placa se apresenta como **mono a 96 kHz** e não aceita 2 canais nem 48 kHz. O app reamostra para 48 kHz, e o sinal chega igual ao medido direto da placa. As amostras indicam **estéreo a 48 kHz intercalado**, um defeito conhecido desse chip: em 12 janelas de 1 s, cada amostra se pareceu mais com a de 2 posições atrás (0,97 a 0,99) do que com a vizinha (0,81 a 0,93). Isso não foi confirmado com um áudio que alterne esquerda e direita. Se for isso, o som atual é uma mistura em mono dos dois canais. **Decisão:** o som em mono foi aprovado na escuta, então o app não separa os canais.
 - **Com DirectShow:** 2,5% de CPU em 12 núcleos lógicos, FPS mantido com a janela coberta e erro de placa em uso funcionando.
 
@@ -273,7 +273,7 @@ Botão no overlay, ao lado do microfone, com a lista de apps que têm sessão de
 ### Fase 2 — Usabilidade
 - Interface conforme o protótipo feito a partir de [TELAS.md](TELAS.md). O overlay também aparece em "Sem sinal" e nos erros, o que o protótipo não mostra, para permitir escolher outro dispositivo. Esc fecha listas e sai da tela cheia, como no protótipo.
 - Overlay discreto (aparece ao mover o mouse e some após 2 s) com seletores, volume e mute.
-- Atalhos: F11 (tela cheia), M (mute), F1 (informações: resolução via `getSettings()`, FPS real via `requestVideoFrameCallback`).
+- Atalhos: F11 (tela cheia), M (mute), F1 (medidor de FPS: na tela via `requestVideoFrameCallback`, placa e entregues via `track.stats`, resolução via `getSettings()`; janela de 1 s, atualizada a cada 0,5 s; ligado ou não fica salvo em `showFps`).
 - Cursor escondido quando parado.
 - Configuração em `userData` (dispositivos, volume, tamanho e posição da janela), restaurada ao abrir. Se a posição salva estiver fora das telas atuais, a janela volta para a tela principal.
 - `devicechange`: mostra "Sem sinal" e reconecta sozinho quando a placa voltar.

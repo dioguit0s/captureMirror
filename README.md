@@ -36,7 +36,7 @@ Sem esses efeitos, o som pode ficar um pouco diferente nos alto-falantes do note
 
 ### Resolução
 
-O seletor com ícone de monitor, ao lado da placa, escolhe a resolução da imagem: 1080p, 720p ou 480p (e 1440p ou 4K, se a placa suportar). A escolha fica salva. O padrão é 720p porque algumas placas baratas, como a MS2109, só entregam 30 FPS em 1080p. Aperte F1 para ver a resolução e o FPS que chegam de verdade.
+O seletor com ícone de monitor, ao lado da placa, escolhe a resolução da imagem: 1080p, 720p ou 480p (e 1440p ou 4K, se a placa suportar). A escolha fica salva. O padrão é 720p porque algumas placas baratas, como a MS2109, só entregam 30 FPS em 1080p. Aperte F1 (ou o botão com o velocímetro, no overlay) para ligar o medidor de FPS: ele mostra o FPS na tela em tempo real, quantos quadros a placa produz e quantos chegam de fato, além da resolução. A escolha fica salva.
 
 Trocar a resolução reabre a placa por um instante e recomeça a memória dos clipes.
 
@@ -47,7 +47,7 @@ Trocar a resolução reabre a placa por um instante e recomeça a memória dos c
 | F11 | Entra ou sai da tela cheia |
 | Esc | Fecha uma lista aberta ou sai da tela cheia |
 | M | Liga ou desliga o mute |
-| F1 | Mostra ou esconde a resolução e o FPS reais |
+| F1 | Liga ou desliga o medidor de FPS |
 
 ## Clipes
 
@@ -123,7 +123,7 @@ Enquanto a guia está conectada, o botão fica azul, e **o som passa a sair pela
 | **Sem sinal** | Confira o cabo USB. O app reconecta sozinho quando a placa voltar |
 | Imagem preta com a placa conectada | Confira se o aparelho ligado à placa está ligado e enviando imagem. O aviso "Sem sinal" só aparece quando a placa sai do USB |
 | **Dispositivo de áudio desconectado** | Mova o mouse e escolha a entrada de áudio da placa no controle de áudio |
-| FPS abaixo do esperado | Pressione F1 para ver os valores reais. Nas webcams, pouca luz também reduz o FPS |
+| FPS abaixo do esperado | Ligue o medidor (F1). Se "entregues" for metade de "placa", é limite da placa nesse modo: use 720p. Se a tela ficar abaixo de "entregues", o número fica vermelho e a perda é no PC. Nas webcams, pouca luz também reduz o FPS |
 | Som em mono | É o que a placa testada oferece: ela se apresenta ao Windows como mono |
 | **Os clipes estão sem o som do PC** | O Windows não entregou o som do sistema. Reinicie o app. Se continuar, confira o dispositivo de saída padrão |
 | **Atalho em uso por outro aplicativo** | Outro programa já usa Ctrl+Shift+F9, F10 ou F11. Use os botões do overlay ou feche o outro programa e reabra o app |

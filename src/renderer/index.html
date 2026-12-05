@@ -41,9 +41,10 @@
       </div>
     </div>
 
-    <aside id="info" class="cm-info" aria-hidden="true">
-      <div id="info-resolution"></div>
-      <div id="info-fps"></div>
+    <aside id="fps" class="cm-info" aria-hidden="true">
+      <div class="cm-fps"><span id="fps-screen">—</span> <span class="cm-fps-unit">FPS</span></div>
+      <div id="fps-source" hidden></div>
+      <div id="fps-resolution"></div>
     </aside>
 
     <div id="overlay" class="cm-overlay" inert>
@@ -96,6 +97,12 @@
           </svg>
         </button>
         <div class="cm-sep"></div>
+        <button id="fps-toggle" class="cm-mute cm-toggle" type="button" aria-pressed="false">
+          <svg class="cm-i" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3.5 17a8.5 8.5 0 1 1 17 0"></path>
+            <path d="M12 17l4-5.5"></path>
+          </svg>
+        </button>
         <button id="share" class="cm-mute cm-share" type="button" aria-pressed="false">
           <svg class="cm-i" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M10 20H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5"></path>
