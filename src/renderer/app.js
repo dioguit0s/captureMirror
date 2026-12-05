@@ -9,7 +9,7 @@ import {
 } from './capture.js';
 import { createAudioOutput } from './audio.js';
 import { createInfoPanel, createOverlay } from './overlay.js';
-import { closeOpenMenu, createSelect } from './select.js';
+import { closeOpenMenu, createChecklist, createSelect } from './select.js';
 import { createClipAudio } from './clipaudio.js';
 import { createReplayBuffer } from './replay.js';
 import { createBrowserShare } from './share.js';
@@ -26,6 +26,9 @@ const RESOLUTION_ICON =
   '<svg class="cm-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="14" rx="2"></rect><path d="M8 21h8M12 18v3"></path></svg>';
 const MIC_ICON =
   '<svg class="cm-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"></path></svg>';
+// Janela de app com som: os apps cujo som entra no clipe.
+const APPS_ICON =
+  '<svg class="cm-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="16" rx="2"></rect><path d="M2.5 8h19"></path><path d="M7 13v3h2l2.5 2v-7L9 13H7z"></path><path d="M14.5 12.5a3 3 0 0 1 0 4"></path></svg>';
 const THUMB_WIDTH = 320;
 
 const $ = (selector) => document.querySelector(selector);
@@ -106,6 +109,15 @@ const overlayMic = createSelect($('#overlay-mic'), {
   icon: MIC_ICON,
   onChange: (value) => chooseClipMic(value),
 });
+const overlayApps = createChecklist($('#overlay-apps'), {
+  label: 'Som dos apps no clipe',
+  icon: APPS_ICON,
+  title: 'Som dos apps no clipe',
+  note: 'Desmarque um app para o som dele não entrar nos clipes. O som da placa entra sempre.',
+  empty: 'Nenhum outro app está com som aberto agora.',
+  onOpen: () => refreshAudioApps(),
+  onToggle: ({ id, name }) => toggleClipApp(id, name),
+});
 
 // O que a pessoa escolheu. sync() faz o que está aberto corresponder a isto.
 const desired = { video: null, audio: null };
@@ -122,6 +134,10 @@ let lowLatency = true;
 let audioInfo = null;
 // Microfone que entra só nos clipes. null = nenhum.
 let desiredMic = null;
+// Apps cujo som fica fora dos clipes: [{ id: 'spotify.exe', name: 'Spotify' }].
+let clipExclude = [];
+// Apps com som no PC agora, lidos do Windows quando a lista abre.
+let audioApps = [];
 let desiredResolution = DEFAULT_RESOLUTION;
 // Modos que a placa aberta suporta, lidos das capacidades da faixa de vídeo.
 let videoCapabilities = null;
@@ -347,6 +363,38 @@ function chooseClipMic(value) {
   syncMic();
   renderSelects();
   render();
+}
+
+async function refreshAudioApps() {
+  try {
+    audioApps = await api.audio.apps();
+  } catch (error) {
+    console.error(`apps com som: ${error.name}: ${error.message}`);
+  }
+  renderAudioApps();
+}
+
+// Os apps tocando agora, mais os excluídos que estão fechados: assim dá para
+// devolvê-los ao clipe sem precisar abri-los.
+function renderAudioApps() {
+  const isExcluded = (id) => clipExclude.some((app) => app.id === id);
+  const items = audioApps.map(({ id, name, active }) => ({ id, name, active, checked: !isExcluded(id) }));
+  for (const { id, name } of clipExclude) {
+    if (!items.some((item) => item.id === id)) items.push({ id, name, active: false, checked: false });
+  }
+  items.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+  const count = clipExclude.length;
+  const summary = count === 0 ? 'todos entram' : count === 1 ? '1 app fora' : `${count} apps fora`;
+  overlayApps.setItems(items, { summary, count });
+}
+
+function toggleClipApp(id, name) {
+  clipExclude = clipExclude.some((app) => app.id === id)
+    ? clipExclude.filter((app) => app.id !== id)
+    : [...clipExclude, { id, name }];
+  api.saveSettings({ clipExclude });
+  api.audio.setClipExcluded(clipExclude.map((app) => app.id));
+  renderAudioApps();
 }
 
 // Miniatura para a coleção: o quadro que está na tela no momento do clipe.
@@ -594,6 +642,9 @@ const saved = await api.loadSettings();
 desired.video = saved.video;
 desired.audio = saved.audio;
 desiredMic = saved.clipMic;
+clipExclude = Array.isArray(saved.clipExclude) ? saved.clipExclude.filter((app) => app?.id) : [];
+api.audio.setClipExcluded(clipExclude.map((app) => app.id));
+renderAudioApps();
 desiredResolution = findResolution(saved.resolution).id;
 shortcuts = await api.clipShortcuts();
 lowLatency = saved.lowLatency !== false;

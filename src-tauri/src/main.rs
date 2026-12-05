@@ -65,6 +65,8 @@ fn main() {
             audio::audio_set_low_latency,
             audio::loopback_start,
             audio::loopback_stop,
+            audio::loopback_set_excluded,
+            audio::audio_apps,
             shortcuts::clips_shortcuts,
             clips::clips_begin,
             clips::clips_write,

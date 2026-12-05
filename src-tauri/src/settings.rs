@@ -8,7 +8,7 @@ use std::sync::Mutex;
 use tauri::{AppHandle, Manager};
 
 // O renderer só pode gravar estas chaves. "window" é gravada pelo próprio Rust.
-const SAVABLE_KEYS: &[&str] = &["video", "audio", "volume", "clipMic", "resolution", "lowLatency"];
+const SAVABLE_KEYS: &[&str] = &["video", "audio", "volume", "clipMic", "clipExclude", "resolution", "lowLatency"];
 
 fn defaults() -> Map<String, Value> {
     match json!({
@@ -16,6 +16,8 @@ fn defaults() -> Map<String, Value> {
         "audio": null,
         "volume": 1,
         "clipMic": null,
+        // Apps fora do som dos clipes: [{ id: "spotify.exe", name: "Spotify" }].
+        "clipExclude": [],
         "resolution": "720p",
         "lowLatency": true,
         "window": null,

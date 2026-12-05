@@ -64,6 +64,7 @@ Os atalhos funcionam mesmo com outra janela em foco, como o Discord ou um jogo. 
 **O que entra no clipe:**
 - A imagem da placa.
 - **Todo o som do PC:** a placa (que o app está tocando), a call do Discord e qualquer outro som. O app grava o que sai no dispositivo de áudio **padrão** do Windows. Se o Discord sair em outro dispositivo, a call não entra.
+- **Menos os apps que você tirar.** No botão com ícone de janela e alto-falante do overlay, ao lado do microfone, desmarque os apps cujo som não deve entrar nos clipes, como a música do Spotify ou a call do Discord. A lista mostra os apps com som aberto agora e os que você já tirou. A escolha fica salva, e o número no botão diz quantos apps estão fora. O som da placa entra sempre. Com algum app fora, os sons do sistema do Windows (avisos, notificações) também ficam fora, e o som vai para o clipe sem os efeitos do driver (Dolby e afins), por isso pode soar um pouco mais baixo. Requer Windows 10 versão 2004 ou mais novo.
 - **Seu microfone, se você quiser.** Escolha o microfone no controle com ícone de microfone do overlay. Ele entra só no clipe: não sai nos alto-falantes nem na transmissão. Comece com **Sem microfone no clipe**.
 
 Volume e mute do app também valem para o clipe. Com o mute ligado, o som da placa não entra.

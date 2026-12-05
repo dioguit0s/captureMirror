@@ -41,7 +41,7 @@ captureMirror/
 │     ├─ main.rs             # janelas, permissões, protocolo clip, registro dos comandos
 │     ├─ settings.rs         # JSON na pasta de dados, com migração do Electron
 │     ├─ window.rs           # posição e tamanho, tela cheia
-│     ├─ audio/              # motor WASAPI (engine.rs), loopback, dispositivos
+│     ├─ audio/              # motor WASAPI (engine.rs), loopback, apps com som, dispositivos
 │     ├─ clips.rs            # pasta, lista, gravação, Lixeira, protocolo, arrastar, aviso
 │     ├─ shortcuts.rs        # atalhos globais dos clipes
 │     └─ share.rs            # servidor do modo navegador (HTTP + SSE)
@@ -216,6 +216,7 @@ Só dá para confirmar estes pontos com a placa e o Discord reais, e esse teste 
 | Dispositivos | A lista de som da placa vem do WASAPI. O microfone do clipe continua na lista do Chromium. Os nomes casam com e sem o id USB no fim ("Placa" e "Placa (534d:2109)"), então a escolha salva no Electron continua valendo | O Chromium acrescenta o id USB ao nome do Windows |
 | Troca de saída | `IMMNotificationClient`: uma nova saída padrão refaz a sessão. Dispositivo novo ou removido avisa o renderer, que roda o `sync()` | Fone conectado ou outra saída escolhida no Windows: o som acompanha |
 | Som do PC nos clipes | Loopback WASAPI no Rust, em blocos de 10 ms por `Channel` binário, até um `AudioWorklet` no contexto dos clipes, com no máximo 100 ms na fila | No WebView2, o `getDisplayMedia` abriria o seletor de tela do Edge |
+| Apps fora do clipe | Sem apps excluídos, nada muda (loopback da saída). Com algum excluído, um loopback por processo (`VAD\Process_Loopback`, modo "incluir árvore") para cada sessão de áudio da saída padrão fora da lista, mais o próprio app (o som da placa), misturados no Rust pelo carimbo QPC. Ver "Apps fora do clipe" abaixo | O Windows só tem "tudo menos **um** processo". Para tirar vários (música e Discord), é preciso somar os que ficam |
 | Modo navegador | Com uma guia conectada, o app abre a placa também pelo `getUserMedia`, só para o WebRTC, e cala a saída nativa | O WebRTC precisa de uma faixa do Chromium |
 | Permissões | `on_permission_request` concede câmera e microfone só para a origem do app. Na primeira abertura, `capture.js` faz um `getUserMedia` rápido, porque o WebView2 só revela ids e nomes depois de uma permissão | No Electron, o handler de checagem liberava os nomes sem pedido |
 | Flags | As mesmas do Electron, em `additionalBrowserArgs`, mais `--autoplay-policy=no-user-gesture-required` e as do próprio Tauri (`msWebOOUI`, `msPdfOOUI`, `msSmartScreenProtection`). A coleção usa as mesmas flags | O WebView2 exige as mesmas flags em todas as janelas do app |
@@ -228,6 +229,26 @@ Só dá para confirmar estes pontos com a placa e o Discord reais, e esse teste 
 - Discord: encontrou a janela no Go Live.
 - Clipes: clipe de 30 s em H.264 720p60, com AAC estéreo com som e miniatura. Atalho global com outra janela em foco, coleção com seek e Lixeira.
 - Modo navegador: imagem e som na guia, e o som volta ao app quando a guia fecha.
+
+### Apps fora do clipe
+
+Botão no overlay, ao lado do microfone, com a lista de apps que têm sessão de áudio na saída padrão. Desmarcar tira o som do app dos clipes. A lista salva fica em `clipExclude` (`[{ id: "spotify.exe", name: "Spotify" }]`). O app é identificado pelo executável em minúsculas. O som de um WebView2 conta como do app que o abriu, e os processos do próprio Capture Mirror nunca aparecem: eles entram sempre.
+
+**Como funciona (`audio/loopback.rs`, `audio/apps.rs`):**
+- A cada 1 s, o Rust lista as sessões da saída padrão, tira as dos apps excluídos e as do próprio processo, e não repete um processo que já entra pela árvore de outro (a captura inclui os filhos). Abre os streams de quem entrou e fecha os de quem saiu.
+- Cada stream por processo entrega 10 ms a cada 10 ms, **mesmo em silêncio**, com o carimbo QPC exato de cada pacote (`devpos` vem sempre 0). A mistura põe cada pacote na posição do carimbo e solta um bloco de 10 ms quando todos os apps já entregaram até ele. Um app que parou de entregar há mais de 60 ms não segura os outros.
+- Sem nenhum app excluído, volta ao loopback da saída, sem mistura.
+
+**Medições (Windows 10 22H2, build 19045):**
+- Um tom de 440 Hz a -30 dBFS tocado por um processo à parte: com o processo incluído, o clipe tem o tom a -30,5 dBFS (o nível exato). Excluído, -128,6 dBFS, ou seja, sumiu.
+- O mesmo tom no loopback da saída: -22 dBFS. A diferença de 8,5 dB são os efeitos do driver (Dolby e Realtek), que o loopback por processo não pega. Com algum app excluído, o clipe soa mais baixo e sem esses efeitos.
+- 50 execuções seguidas, de 2 s cada, sem falha. O primeiro bloco atrasa até ~180 ms enquanto os streams abrem. Depois disso, um bloco a cada 10 ms (p95 10,5 ms).
+- O som da placa entra no clipe direto da saída do app, antes do atraso da saída do Windows. Fica mais perto da imagem que no loopback da saída.
+
+**Armadilhas encontradas:**
+- **`IAudioSessionNotification` trava o app.** Com o aviso de sessão nova registrado, abrir o loopback de um app que está tocando (o Windows cria uma sessão neste processo) e depois listar as sessões deixa o `GetSessionEnumerator` travado para sempre. Num teste isolado, 4 de 4 combinações com o aviso travaram, e nenhuma sem ele (mais de 700 ciclos). Por isso as sessões são revistas por consulta. Um app que começa a tocar entra no clipe em até 1 s. O `IMMNotificationClient` (troca de dispositivo) não causa o problema.
+- **O `PROPVARIANT` do windows-rs libera o blob ao sair de escopo** (`PropVariantClear`). Com o blob apontando para a pilha, isso corrompe o heap (0xC0000374). Ele precisa ficar em `ManuallyDrop`.
+- O loopback por processo não tem formato de mixagem nem tamanho de buffer confiáveis (`GetBufferSize` devolve lixo). O formato é pedido (float 48 kHz estéreo) com `AUTOCONVERTPCM`.
 
 **Falta testar:**
 - O som numa transmissão real do Discord. Agora ele sai do próprio processo do app, e em modo raw.

@@ -61,5 +61,8 @@ window.captureMirror = {
       return invoke('loopback_start', { channel });
     },
     stopLoopback: () => fire('loopback_stop'),
+    // Apps com som no PC, e quais deles ficam fora dos clipes (ids = executáveis).
+    apps: () => invoke('audio_apps'),
+    setClipExcluded: (ids) => fire('loopback_set_excluded', { ids }),
   },
 };

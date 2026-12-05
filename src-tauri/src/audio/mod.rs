@@ -1,5 +1,6 @@
 // Comandos de áudio para o renderer e avisos de troca de dispositivo.
 
+mod apps;
 mod engine;
 mod loopback;
 pub mod wasapi;
@@ -31,7 +32,7 @@ impl Audio {
             let _ = emitter.emit("audio:status", payload);
         }));
         watch_devices(app.clone(), engine.clone());
-        Audio { engine, loopback: loopback::Loopback::default() }
+        Audio { engine, loopback: loopback::Loopback::new() }
     }
 }
 
@@ -142,4 +143,18 @@ pub fn loopback_start(audio: State<'_, Audio>, channel: tauri::ipc::Channel<taur
 #[tauri::command]
 pub fn loopback_stop(audio: State<'_, Audio>) {
     audio.loopback.stop();
+}
+
+/// Apps que tocam som agora na saída padrão, para escolher quais ficam fora dos clipes.
+#[tauri::command]
+pub async fn audio_apps() -> Result<Vec<apps::AudioApp>, AudioError> {
+    tauri::async_runtime::spawn_blocking(|| in_com(|| Ok(apps::list(&wasapi::enumerator()?)?)))
+        .await
+        .map_err(|error| AudioError::new("AbortError", error.to_string()))?
+}
+
+/// ids: executáveis cujo som não entra nos clipes ("spotify.exe").
+#[tauri::command]
+pub fn loopback_set_excluded(audio: State<'_, Audio>, ids: Vec<String>) {
+    audio.loopback.set_excluded(ids);
 }
