@@ -3,6 +3,7 @@
 mod apps;
 mod engine;
 mod loopback;
+mod stereo;
 pub mod wasapi;
 
 use engine::{Engine, OpenInfo, Status};

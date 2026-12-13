@@ -9,6 +9,7 @@
 // período da saída. O que passar disso (relógios diferentes, uma travada) é
 // descartado, para o atraso nunca acumular.
 
+use super::stereo::{self, Interleaved};
 use super::wasapi::{self, AudioError, MixFormat};
 use serde::Serialize;
 use std::collections::VecDeque;
@@ -57,6 +58,8 @@ pub struct OpenInfo {
     pub sample_rate: u32,
     pub channels: u16,
     pub period_ms: f64,
+    /// Placa que se diz mono a 96 kHz e manda estéreo a 48 kHz (ver stereo.rs).
+    pub interleaved_stereo: bool,
 }
 
 pub enum Status {
@@ -236,6 +239,8 @@ struct Session {
     capture_event: HANDLE,
     render_event: HANDLE,
     channels: usize,
+    /// Separa o estéreo que a placa manda como "mono 96 kHz".
+    interleaved: Option<Interleaved>,
     period: usize,
     buffer_frames: u32,
     /// Maior pacote visto da placa, em quadros.
@@ -287,19 +292,31 @@ impl Session {
             let buffer_frames = output.GetBufferSize()?;
             let render: IAudioRenderClient = output.GetService()?;
 
-            // Placa: o Windows converte para o formato da saída (taxa e canais).
+            let rate = format.get().nSamplesPerSec;
+            let channels = format.get().nChannels;
+
+            // Placa: o Windows converte para o formato da saída (taxa e canais),
+            // menos quando ela manda estéreo disfarçado de mono: aí abre no formato
+            // dela e a conversão é feita aqui.
             let input: IAudioClient = card.Activate(CLSCTX_ALL, None)?;
             let capture_event = CreateEventW(None, false, false, None)?;
-            input.Initialize(
-                AUDCLNT_SHAREMODE_SHARED,
-                AUDCLNT_STREAMFLAGS_EVENTCALLBACK
-                    | AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM
-                    | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY,
-                0,
-                0,
-                format.0,
-                None,
-            )?;
+            let card_format = MixFormat(input.GetMixFormat()?);
+            let interleaved = (wasapi::is_float(card_format.get()) && stereo::is_interleaved(card_format.get()))
+                .then(|| Interleaved::new(rate, channels as usize));
+            if interleaved.is_some() {
+                input.Initialize(AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_EVENTCALLBACK, 0, 0, card_format.0, None)?;
+            } else {
+                input.Initialize(
+                    AUDCLNT_SHAREMODE_SHARED,
+                    AUDCLNT_STREAMFLAGS_EVENTCALLBACK
+                        | AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM
+                        | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY,
+                    0,
+                    0,
+                    format.0,
+                    None,
+                )?;
+            }
             input.SetEventHandle(capture_event)?;
             let capture: IAudioCaptureClient = input.GetService()?;
 
@@ -307,8 +324,6 @@ impl Session {
             render.GetBuffer(min_period)?;
             render.ReleaseBuffer(min_period, AUDCLNT_BUFFERFLAGS_SILENT.0 as u32)?;
 
-            let rate = format.get().nSamplesPerSec;
-            let channels = format.get().nChannels;
             let info = OpenInfo {
                 device: wasapi::friendly_name(&card),
                 output: wasapi::friendly_name(&speakers),
@@ -316,6 +331,7 @@ impl Session {
                 sample_rate: rate,
                 channels,
                 period_ms: min_period as f64 * 1000.0 / rate as f64,
+                interleaved_stereo: interleaved.is_some(),
             };
             input.Start()?;
             output.Start()?;
@@ -328,6 +344,7 @@ impl Session {
                 capture_event,
                 render_event,
                 channels: channels as usize,
+                interleaved,
                 period: min_period as usize,
                 buffer_frames,
                 packet: 0,
@@ -356,21 +373,32 @@ impl Session {
                 let silent = flags & (AUDCLNT_BUFFERFLAGS_SILENT.0 as u32) != 0 || data.is_null();
                 let target = shared.gain();
                 let start = self.gain;
+                let card_channels = if self.interleaved.is_some() { 1 } else { self.channels };
                 let samples = if silent {
                     &[][..]
                 } else {
-                    std::slice::from_raw_parts(data as *const f32, count * self.channels)
+                    std::slice::from_raw_parts(data as *const f32, count * card_channels)
                 };
+                let before = self.ring.len();
                 for frame in 0..count {
                     let gain = start + (target - start) * (frame + 1) as f32 / count.max(1) as f32;
-                    for channel in 0..self.channels {
-                        let value = if silent { 0.0 } else { samples[frame * self.channels + channel] };
-                        self.ring.push_back(value * gain);
+                    match &mut self.interleaved {
+                        Some(interleaved) => {
+                            let value = if silent { 0.0 } else { samples[frame] };
+                            interleaved.push(value * gain, &mut self.ring);
+                        }
+                        None => {
+                            for channel in 0..self.channels {
+                                let value = if silent { 0.0 } else { samples[frame * self.channels + channel] };
+                                self.ring.push_back(value * gain);
+                            }
+                        }
                     }
                 }
                 self.gain = target;
                 self.capture.ReleaseBuffer(frames)?;
-                self.packet = self.packet.max(count);
+                // Em quadros da saída, que com o estéreo separado não batem com os da placa.
+                self.packet = self.packet.max((self.ring.len() - before) / self.channels);
                 if self.ring.len() > self.capacity {
                     let extra = self.ring.len() - self.capacity;
                     self.ring.drain(..extra);
