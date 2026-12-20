@@ -411,6 +411,148 @@ input:focus-visible {
   display: block;
 }
 
+/* Modo navegador conectado: destaque na cor da marca, diferente do mute. */
+.cm-mute.cm-share[aria-pressed='true'],
+.cm-mute.cm-share[aria-pressed='true']:hover,
+.cm-mute.cm-toggle[aria-pressed='true'],
+.cm-mute.cm-toggle[aria-pressed='true']:hover {
+  background: var(--cm-color-accent);
+  color: #ffffff;
+}
+
+/* Som dos apps no clipe: lista de marcar, ancorada à direita do botão. */
+.cm-checklist {
+  flex: none;
+}
+
+.cm-checklist > .cm-mute {
+  position: relative;
+}
+
+.cm-checklist > .cm-mute[aria-expanded='true'] {
+  background: var(--cm-color-hover);
+}
+
+/* Algum app fora do clipe: o ícone fica na cor da marca, com a contagem. */
+.cm-checklist.has-excluded > .cm-mute {
+  color: var(--cm-color-focus);
+}
+
+.cm-badge {
+  position: absolute;
+  top: 5px;
+  right: 4px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--cm-color-accent);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  text-align: center;
+}
+
+.cm-menu.end {
+  left: auto;
+  right: 0;
+}
+
+.cm-menu-head {
+  padding: var(--cm-space-2) var(--cm-space-2) var(--cm-space-1);
+  color: var(--cm-color-text-secondary);
+  font-size: var(--cm-text-sm);
+  font-weight: 600;
+}
+
+.cm-menu-note,
+.cm-menu-empty {
+  margin: 0;
+  padding: var(--cm-space-2);
+  color: var(--cm-color-text-secondary);
+  font-size: var(--cm-text-sm);
+  line-height: 18px;
+}
+
+.cm-menu-note {
+  margin-top: var(--cm-space-1);
+  border-top: 1px solid var(--cm-color-border);
+}
+
+.cm-box {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--cm-color-text-secondary);
+  border-radius: var(--cm-radius-sm);
+  transition:
+    background-color var(--cm-fade),
+    border-color var(--cm-fade);
+}
+
+.cm-box svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.5;
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    opacity var(--cm-fade),
+    transform var(--cm-fade) cubic-bezier(0.2, 0, 0, 1);
+}
+
+.cm-check-row[aria-checked='true'] .cm-box {
+  background: var(--cm-color-accent);
+  border-color: var(--cm-color-accent);
+}
+
+.cm-check-row[aria-checked='true'] .cm-box svg {
+  opacity: 1;
+  transform: none;
+}
+
+/* Aberto, mas sem tocar agora. */
+.cm-check-row.is-idle .cm-select-name {
+  color: var(--cm-color-text-secondary);
+}
+
+.cm-row-state {
+  flex: none;
+  color: var(--cm-color-text-secondary);
+  font-size: var(--cm-text-sm);
+}
+
+.cm-skeleton {
+  pointer-events: none;
+  background: linear-gradient(90deg, #232323 25%, #2e2e2e 50%, #232323 75%) 0 0 / 200% 100%;
+  animation: cm-shimmer 1.2s linear infinite;
+}
+
+.cm-skeleton + .cm-skeleton {
+  margin-top: var(--cm-space-1);
+}
+
+@keyframes cm-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cm-box,
+  .cm-box svg {
+    transition: none;
+  }
+
+  .cm-skeleton {
+    animation: none;
+  }
+}
+
 /* Clipes */
 .cm-chip {
   height: var(--cm-control-h);
@@ -548,6 +690,30 @@ input:focus-visible {
 
 .cm-info.on {
   opacity: 1;
+}
+
+/* Medidor de FPS: o número da tela em destaque, a placa e a resolução abaixo. */
+.cm-fps {
+  font-size: var(--cm-text-lg);
+  line-height: 28px;
+  font-weight: 600;
+  transition: color var(--cm-fade);
+}
+
+.cm-fps-unit {
+  font-size: var(--cm-text-sm);
+  font-weight: 400;
+  color: var(--cm-color-text-secondary);
+}
+
+#fps-source,
+#fps-resolution {
+  color: var(--cm-color-text-secondary);
+}
+
+/* A tela mostra bem menos quadros do que chegaram da placa. */
+.cm-info.is-low .cm-fps {
+  color: var(--cm-color-rec);
 }
 
 /* Sem sinal e erros */
