@@ -30,6 +30,8 @@ const MIC_ICON =
 const APPS_ICON =
   '<svg class="cm-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="16" rx="2"></rect><path d="M2.5 8h19"></path><path d="M7 13v3h2l2.5 2v-7L9 13H7z"></path><path d="M14.5 12.5a3 3 0 0 1 0 4"></path></svg>';
 const THUMB_WIDTH = 320;
+// O mesmo tempo que o overlay leva para sumir.
+const SNAPSHOT_NOTE_MS = 2000;
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -50,6 +52,7 @@ const volumeFill = $('#volume-fill');
 const volumePct = $('#volume-pct');
 const recDot = $('#rec');
 const clipButtons = { 30: $('#clip-30'), 60: $('#clip-60'), 300: $('#clip-300') };
+const snapshotButton = $('#snapshot');
 const collectionButton = $('#collection');
 const shareButton = $('#share');
 const latencyButton = $('#latency');
@@ -148,6 +151,10 @@ let videoCapabilities = null;
 let switchingResolution = false;
 const clipErrors = { replay: null, loopback: null, mic: null, save: null };
 let clipping = false;
+// Resultado do último print, mostrado por instantes: { text, ok }.
+let snapshotNote = null;
+let snapshotTimer = null;
+let snapping = false;
 let shortcuts = { shortcuts: [], failed: [] };
 let retryTimer = null;
 let syncing = false;
@@ -278,7 +285,7 @@ function render() {
     ? ''
     : 'Nenhuma placa de captura encontrada. Conecte a placa ao USB.';
 
-  const note = [audioMessage(), clipMessage()].filter(Boolean).join(' ');
+  const note = [snapshotNote?.text, audioMessage(), clipMessage()].filter(Boolean).join(' ');
   overlayMessage.textContent = note;
   overlayMessage.hidden = !note;
 
@@ -310,6 +317,11 @@ function render() {
   fpsButton.setAttribute('aria-pressed', String(showFps));
   fpsButton.setAttribute('aria-label', fpsLabel);
   fpsButton.title = fpsLabel;
+  const snapshotLabel = 'Tirar print e copiar para a área de transferência';
+  snapshotButton.disabled = !live.video;
+  snapshotButton.classList.toggle('is-done', Boolean(snapshotNote?.ok));
+  snapshotButton.setAttribute('aria-label', snapshotLabel);
+  snapshotButton.title = snapshotLabel;
   renderClipControls();
 }
 
@@ -414,6 +426,39 @@ async function grabThumbnail() {
   canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
   const blob = await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.8 });
   return blob.arrayBuffer();
+}
+
+function showSnapshotNote(text, ok) {
+  snapshotNote = { text, ok };
+  clearTimeout(snapshotTimer);
+  snapshotTimer = setTimeout(() => {
+    snapshotNote = null;
+    render();
+  }, SNAPSHOT_NOTE_MS);
+  render();
+  overlay.show();
+}
+
+// Print do quadro atual, direto do vídeo: sai na resolução da placa, seja qual
+// for o tamanho da janela, e sem os controles por cima. PNG, sem perda.
+async function takeSnapshot() {
+  if (snapping || !live.video) return;
+  snapping = true;
+  try {
+    const { videoWidth: width, videoHeight: height } = video;
+    if (!width) throw new DOMException('Ainda não há imagem', 'InvalidStateError');
+    const canvas = new OffscreenCanvas(width, height);
+    canvas.getContext('2d', { alpha: false }).drawImage(video, 0, 0, width, height);
+    await navigator.clipboard.write([
+      new ClipboardItem({ 'image/png': canvas.convertToBlob({ type: 'image/png' }) }),
+    ]);
+    showSnapshotNote(`Print copiado (${width} x ${height}). Cole com Ctrl+V.`, true);
+  } catch (error) {
+    console.error(`print: ${error.name}: ${error.message}`);
+    showSnapshotNote(`Não foi possível copiar o print (${error.name}).`, false);
+  } finally {
+    snapping = false;
+  }
 }
 
 async function saveClip(seconds) {
@@ -615,6 +660,7 @@ output.onInfo((info) => {
 clipButtons[30].addEventListener('click', () => saveClip(30));
 clipButtons[60].addEventListener('click', () => saveClip(60));
 clipButtons[300].addEventListener('click', () => saveClip(300));
+snapshotButton.addEventListener('click', takeSnapshot);
 collectionButton.addEventListener('click', () => api.openCollection());
 fpsButton.addEventListener('click', toggleFps);
 shareButton.addEventListener('click', () => api.openShare());

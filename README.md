@@ -10,7 +10,7 @@ Os arquivos são gerados pelo build (veja [Desenvolvimento](#desenvolvimento)).
 
 | Arquivo | Quando usar |
 |---|---|
-| `Capture Mirror_0.3.0_x64-setup.exe` (em `src-tauri/target/release/bundle/nsis`) | **Recomendado.** Instala só para o seu usuário e cria um atalho. Se o WebView2 faltar, o instalador baixa |
+| `Capture Mirror_0.4.0_x64-setup.exe` (em `src-tauri/target/release/bundle/nsis`) | **Recomendado.** Instala só para o seu usuário e cria um atalho. Se o WebView2 faltar, o instalador baixa |
 | `Capture Mirror.exe` (em `src-tauri/target/release`) | Versão portátil: roda sem instalar, de qualquer pasta. Tem o mesmo nome do executável das versões anteriores, então o Discord continua reconhecendo o app |
 
 Os arquivos não têm assinatura digital, então o Windows pode mostrar um aviso do SmartScreen na primeira vez. Para continuar, clique em **Mais informações** e depois em **Executar assim mesmo**.
@@ -39,6 +39,10 @@ Sem esses efeitos, o som pode ficar um pouco diferente nos alto-falantes do note
 O seletor com ícone de monitor, ao lado da placa, escolhe a resolução da imagem: 1080p, 720p ou 480p (e 1440p ou 4K, se a placa suportar). A escolha fica salva. O padrão é 720p porque algumas placas baratas, como a MS2109, só entregam 30 FPS em 1080p. Aperte F1 (ou o botão com o velocímetro, no overlay) para ligar o medidor de FPS: ele mostra o FPS na tela em tempo real, quantos quadros a placa produz e quantos chegam de fato, além da resolução. A escolha fica salva.
 
 Trocar a resolução reabre a placa por um instante e recomeça a memória dos clipes.
+
+### Print
+
+O botão com a câmera, no overlay, copia a imagem atual para a área de transferência. Depois é só colar com Ctrl+V no Discord, no WhatsApp ou em outro chat. O print sai na resolução escolhida para a placa, mesmo com a janela menor, e sem os controles por cima. Nada é salvo no disco.
 
 ### Atalhos
 
@@ -135,6 +139,8 @@ Em `%APPDATA%\com.capturemirror.app\settings.json`. Na primeira abertura, a vers
 ## Estado dos testes
 
 A versão 0.3.0 (Tauri) foi testada com a placa de captura (ID USB 534D:2109): imagem a 57 FPS em 720p (também com a janela coberta), som pela saída nativa com e sem baixa latência, clipes por botão e por atalho global, coleção com seek e Lixeira, e modo navegador com imagem e som na guia. O Discord encontrou a janela no Go Live. **Ainda não foram testados:** o som numa transmissão real do Discord, arrastar um clipe para o Discord, o aviso de clipe salvo, a desconexão do USB nesta versão e o Meet numa call real. Os resultados e os pontos em aberto estão em [SPEC.md](SPEC.md).
+
+Na versão 0.4.0, o print foi testado com uma câmera simulada, em 1080p e 720p: a imagem chega à área de transferência na resolução da placa. **Ainda não foram testados:** o print com a placa real e a colagem num chat.
 
 ## Desenvolvimento
 

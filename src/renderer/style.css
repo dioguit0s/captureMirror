@@ -35,7 +35,7 @@
   --cm-icon: 20px;
   --cm-setup-w: 340px;
   --cm-message-w: 420px;
-  --cm-bar-max-w: 1080px;
+  --cm-bar-max-w: 1240px;
   --cm-volume-w: 148px;
   --cm-menu-w: 300px;
   --cm-radius-sm: 4px;
@@ -53,20 +53,15 @@
   }
 }
 
-/* Janela bem estreita: o microfone do clipe vira só ícone e o volume perde o
-   percentual, para sobrar espaço aos nomes da placa. */
+/* Janela bem estreita: o volume perde o percentual, para sobrar espaço aos
+   nomes da placa. */
 @media (max-width: 799px) {
   :root {
     --cm-volume-w: 80px;
   }
 
-  .cm-pct,
-  #overlay-mic .cm-select-name {
+  .cm-pct {
     display: none;
-  }
-
-  #overlay-mic {
-    flex: none;
   }
 
   .cm-chip {
@@ -220,6 +215,13 @@ input:focus-visible {
   flex: none;
 }
 
+/* Abaixo disto o nome do dispositivo some: melhor passar para a linha de baixo. */
+#overlay-video,
+#overlay-audio,
+#overlay-mic {
+  min-width: 112px;
+}
+
 #overlay-resolution .cm-menu {
   width: 168px;
 }
@@ -276,7 +278,7 @@ input:focus-visible {
   left: 0;
   width: var(--cm-menu-w);
   /* Muitos dispositivos numa janela pequena: a lista rola em vez de sair da tela. */
-  max-height: calc(100vh - 96px);
+  max-height: calc(100vh - 120px);
   overflow-y: auto;
   padding: var(--cm-space-1);
   background: var(--cm-color-menu);
@@ -363,6 +365,8 @@ input:focus-visible {
   width: 100%;
   max-width: var(--cm-bar-max-w);
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
   gap: var(--cm-space-1);
   padding: var(--cm-space-1);
@@ -376,6 +380,15 @@ input:focus-visible {
   height: 24px;
   flex: none;
   background: var(--cm-color-border);
+}
+
+/* Sem espaço para tudo numa linha, a barra usa duas: placa e som em cima, clipes
+   e print embaixo. */
+@media (max-width: 1199px) {
+  .cm-break {
+    flex-basis: 100%;
+    height: 0;
+  }
 }
 
 .cm-mute {
@@ -409,6 +422,38 @@ input:focus-visible {
 
 .cm-mute[aria-pressed='true'] .sound-off {
   display: block;
+}
+
+/* Print: a câmera vira um "certo" por instantes quando a imagem foi copiada. */
+.cm-snapshot {
+  position: relative;
+}
+
+.cm-snapshot:disabled {
+  color: var(--cm-color-text-disabled);
+  background: transparent;
+  cursor: not-allowed;
+}
+
+.cm-snapshot .cm-i {
+  transition:
+    opacity var(--cm-fade),
+    transform var(--cm-fade) cubic-bezier(0.2, 0, 0, 1);
+}
+
+.cm-snapshot .snapshot-done {
+  position: absolute;
+}
+
+.cm-snapshot .snapshot-done,
+.cm-snapshot.is-done .snapshot-camera {
+  opacity: 0;
+  transform: scale(0.6);
+}
+
+.cm-snapshot.is-done .snapshot-done {
+  opacity: 1;
+  transform: none;
 }
 
 /* Modo navegador conectado: destaque na cor da marca, diferente do mute. */
@@ -544,7 +589,8 @@ input:focus-visible {
 
 @media (prefers-reduced-motion: reduce) {
   .cm-box,
-  .cm-box svg {
+  .cm-box svg,
+  .cm-snapshot .cm-i {
     transition: none;
   }
 
